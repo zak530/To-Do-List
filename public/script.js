@@ -2,81 +2,115 @@ const todoForm = document.getElementById("todoForm");
 const todoInput = document.getElementById("todoInput");
 const todoList = document.getElementById("todoList");
 
+// Legge tutti i task
 async function fetchTodos() {
   try {
-    const response = await fetch("/todos");
+    const response = await fetch("/api/todos");
+
     if (!response.ok) {
-      console.error("failed to fetch todos");
+      throw new Error("Errore nel caricamento");
     }
+
     const todos = await response.json();
     todoList.innerHTML = "";
+
     todos.forEach((todo) => {
       const li = document.createElement("li");
       li.className = "todo-item";
       li.dataset.id = todo.id;
+
       li.innerHTML = `
-            <input type="text" value="${todo.task}" disabled>
-            <span>${todo.created_at}</span>
-            <button onclick="editTodo(${todo.id})">Edit</button>
-            <button onclick="deleteTodo(${todo.id})">Delete</button>
-            
-            `;
+        <input type="text" disabled>
+        <button onclick="editTodo(${todo.id})">Edit</button>
+        <button onclick="deleteTodo(${todo.id})">Delete</button>
+      `;
+
+      li.querySelector("input").value = todo.title;
+      li.dataset.completed = todo.completed;
       todoList.appendChild(li);
     });
   } catch (error) {
-    console.error("error fetching todo response", error);
+    console.error(error);
   }
 }
 
-// Add new todo
-async function addTodo(task) {
-  try {
-    await fetch("/todos", {
-      method: "POST",
+// Aggiunge un task
+async function addTodo(title) {
+  const response = await fetch("/api/todos", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ title }),
+  });
+
+  if (!response.ok) {
+    throw new Error("Errore durante l'aggiunta");
+  }
+
+  await fetchTodos();
+}
+
+// Modifica un task
+async function editTodo(id) {
+  const li = document.querySelector(`[data-id='${id}']`);
+  const input = li.querySelector("input");
+
+  input.disabled = false;
+  input.focus();
+
+  const button = li.querySelector("button");
+  button.textContent = "Save";
+
+  button.onclick = async function () {
+    const response = await fetch(`/api/todos/${id}`, {
+      method: "PUT",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ task }),
+      body: JSON.stringify({
+        title: input.value,
+        completed: Number(li.dataset.completed),
+      }),
     });
-    fetchTodos();
-  } catch (error) {
-    console.error("error edding todo", error);
-  }
-}
 
-// Edit an todo
-async function editTodo(id) {
-  const li = document.querySelector(`[data-id='${id}']`);
-  const input = li.querySelector('input');
-  input.disabled = false;
-  input.focus();
-  li.querySelector('button').textContent = 'Save';
-  li.querySelector('button').onclick = async function() {
-      const updatedTask = input.value;
-      await fetch(`/todos/${id}`, {
-          method: 'PUT',
-          headers: {
-              'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ task: updatedTask }),
-      });
-      fetchTodos();
+    if (!response.ok) {
+      alert("Errore durante la modifica");
+      return;
+    }
+
+    await fetchTodos();
   };
 }
 
-// Delete a todo
+// Elimina un task
 async function deleteTodo(id) {
-  await fetch(`/todos/${id}`, {
+  const response = await fetch(`/api/todos/${id}`, {
     method: "DELETE",
   });
-  fetchTodos();
+
+  if (!response.ok) {
+    alert("Errore durante l'eliminazione");
+    return;
+  }
+
+  await fetchTodos();
 }
 
-// Handle form submission
-todoForm.addEventListener("submit", function (event) {
+// Gestisce il form
+todoForm.addEventListener("submit", async function (event) {
   event.preventDefault();
-  const task = todoInput.value;
-  addTodo(task);
-  todoInput.value = "";
+
+  const title = todoInput.value.trim();
+
+  if (!title) return;
+
+  try {
+    await addTodo(title);
+    todoInput.value = "";
+  } catch (error) {
+    alert(error.message);
+  }
 });
+
 fetchTodos();

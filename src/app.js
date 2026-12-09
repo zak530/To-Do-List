@@ -2,7 +2,7 @@ const express = require('express')
 const bodyparser = require('body-parser')
 const app = express()
 let port = 5000;
-const todoroutes = require('./routes/todoroutes')
+const todoroutes = require('../routes/todoroutes')
 
 app.use(bodyparser.json())
 app.use(express.static('public'))

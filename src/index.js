@@ -52,4 +52,19 @@ app.delete("/api/todos/:id", async (c) => {
     return c.json({ message: "Task eliminato" });
 });
 
+// SEARCH - Cerca task per genere
+app.get("/api/todos/search", async (c) => {
+    const genre = c.req.query("genre");
+
+    if (!genre) {
+        return c.json({ error: "Il parametro 'genre' è obbligatorio" }, 400);
+    }
+
+    const { results } = await c.env.DB
+        .prepare("SELECT * FROM todos WHERE genre = ?")
+        .bind(genre)
+        .all();
+
+    return c.json(results);
+});
 export default app;

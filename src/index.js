@@ -20,8 +20,8 @@ app.post("/api/todos", async (c) => {
     }
 
     await c.env.DB
-        .prepare("INSERT INTO todos (title, completed) VALUES (?, 0)")
-        .bind(body.title)
+        .prepare("INSERT INTO todos (title, completed, genre) VALUES (?, 0, ?)")
+        .bind(body.title, body.genre || null)
         .run();
 
     return c.json({ message: "Task aggiunto" }, 201);
